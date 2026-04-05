@@ -1,6 +1,7 @@
 /* eslint-disable no-console */
 const fs = require("fs");
 const path = require("path");
+const dns = require("dns");
 const mongoose = require("mongoose");
 const bcrypt = require("bcryptjs");
 
@@ -32,10 +33,28 @@ function getArg(name, fallback) {
   return hit.slice(prefix.length);
 }
 
+function configureSeedDns() {
+  const rawServers = process.env.SEED_DNS_SERVERS || "8.8.8.8,1.1.1.1";
+  const servers = rawServers
+    .split(",")
+    .map((value) => value.trim())
+    .filter(Boolean);
+
+  if (servers.length === 0) return;
+
+  try {
+    dns.setServers(servers);
+    console.log(`DNS para seed configurado: ${servers.join(", ")}`);
+  } catch (error) {
+    console.warn("No se pudo configurar DNS personalizado para seed:", error.message);
+  }
+}
+
 async function main() {
   const cwd = process.cwd();
   loadEnvFile(path.join(cwd, ".env.local"));
   loadEnvFile(path.join(cwd, ".env"));
+  configureSeedDns();
 
   const mongoUri = process.env.MONGODB_URI;
   if (!mongoUri) {
@@ -44,10 +63,10 @@ async function main() {
 
   const defaults = {
     name: "Admin de Prueba",
-    email: "admin.dev@sge.local",
-    password: "Admin1234!",
+    email: "admin.ari@sge.production",
+    password: "Admin.1234!",
     role: "AdminTenant",
-    tenantId: "69c9b2adff2ba19265b4b180",
+    tenantId: "69d2df61c115fd057e026eb6",
   };
 
   const name = getArg("name", defaults.name);
